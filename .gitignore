@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Local tool state
+.ruv-swarm/
+.claude/
