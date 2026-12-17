@@ -74,9 +74,6 @@ food-rescue-board/
 │   │   └── reservation_service.py
 │   ├── main.py
 │   └── seed.py
-├── docker/
-│   └── init-db.sql
-├── docker-compose.yml
 ├── docs/
 │   └── er-diagram.md
 ├── frontend/
@@ -168,20 +165,14 @@ Never commit `.env` or real database credentials to Git.
 
 ### 3. Start PostgreSQL (main DB + separate test DB)
 
-**Option A — Docker Compose (recommended, creates both `food_rescue_db` and `food_rescue_test_db` on port `5435`):**
-
-```bash
-docker compose up -d
-```
-
-**Option B — Local PostgreSQL installation:**
-
-Create two separate databases and update `DATABASE_URL` and `TEST_DATABASE_URL` in `.env`:
+Install PostgreSQL locally, then create two separate databases (the second one is used only by the automated tests):
 
 ```bash
 createdb food_rescue_db
 createdb food_rescue_test_db
 ```
+
+If your PostgreSQL user, password or port differ from the defaults (`postgres` / `postgres` / `5432`), update `DATABASE_URL` and `TEST_DATABASE_URL` in `.env`.
 
 ### 4. Run Alembic database migrations
 

@@ -4,8 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5435/food_rescue_db"
-    test_database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5435/food_rescue_test_db"
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/food_rescue_db"
+    test_database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/food_rescue_test_db"
     jwt_secret_key: str = "replace-with-a-long-random-secret-key-at-least-32-chars"
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 120
