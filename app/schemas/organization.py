@@ -14,6 +14,11 @@ class OpeningHours(BaseModel):
         return self
 
 
+class Picture(BaseModel):
+    image_key: str | None
+    photo_url: str | None
+
+
 class OrganizationResponse(BaseModel):
     id: int
     name: str
@@ -21,4 +26,4 @@ class OrganizationResponse(BaseModel):
     closes_at: time | None
     is_open: bool | None
     active_offers: int
-    image_keys: list[str]
+    pictures: list[Picture]

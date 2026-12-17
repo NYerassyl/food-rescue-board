@@ -9,6 +9,7 @@ from app.models.reservation import Reservation
 from app.models.user import User
 from app.schemas.offer import OfferCreate, OfferResponse, OfferUpdate, OwnerStatsResponse
 from app.services.organization_service import is_open
+from app.services.photo_service import decode_photo, set_photo
 
 
 def _check_price_and_times(db: Session, offer: Offer) -> None:
@@ -48,6 +49,7 @@ def serialize_offer(offer: Offer) -> OfferResponse:
         category=offer.category,
         pickup_location=offer.pickup_location,
         image_key=offer.image_key,
+        photo_url=offer.photo_url,
         original_price=offer.original_price,
         price=offer.price,
         discount_percent=_discount_percent(offer),
@@ -163,6 +165,8 @@ def create_offer(db: Session, owner: User, payload: OfferCreate) -> OfferRespons
         pickup_deadline=payload.pickup_deadline,
     )
     _check_price_and_times(db, offer)
+    if payload.photo:
+        set_photo(db, offer, decode_photo(payload.photo))
     db.add(offer)
     db.commit()
     db.refresh(offer)
@@ -205,9 +209,13 @@ def update_offer(db: Session, offer_id: int, owner: User, payload: OfferUpdate) 
         offer.total_portions = new_total
         offer.available_portions = new_total - allocated
 
-    # An explicit null is meaningful here: it returns to the category picture.
+    # Choosing a ready picture (or null for none) also removes the uploaded photo.
     if "image_key" in updates:
         offer.image_key = updates["image_key"]
+    if updates.get("photo"):
+        new_photo = decode_photo(updates["photo"])
+    else:
+        new_photo = None
 
     for field in (
         "title",
@@ -221,6 +229,8 @@ def update_offer(db: Session, offer_id: int, owner: User, payload: OfferUpdate) 
         if field in updates and updates[field] is not None:
             setattr(offer, field, updates[field])
     _check_price_and_times(db, offer)
+    if new_photo is not None or "image_key" in updates:
+        set_photo(db, offer, new_photo)
 
     db.commit()
     db.refresh(offer)
@@ -240,5 +250,6 @@ def delete_offer(db: Session, offer_id: int, owner: User) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the offer owner can delete this offer",
         )
+    set_photo(db, offer, None)
     db.delete(offer)
     db.commit()

@@ -21,6 +21,7 @@ class ReservationResponse(BaseModel):
     offer_title: str
     offer_category: str
     offer_image_key: str | None
+    offer_photo_url: str | None
     pickup_location: str
     pickup_deadline: datetime
     offer_owner_id: int

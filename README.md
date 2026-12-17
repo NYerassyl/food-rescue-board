@@ -19,7 +19,7 @@ Food Rescue Board is a full-stack web application built with **FastAPI**, **Post
 - **Prices:** each offer has an original price and a sale price in whole tenge (0 = free); the discount is calculated by the backend. A reservation keeps the price it was made at. Payment happens at pickup, there is no online payment.
 - **Preparation time:** shown on every offer; it cannot be in the future or after the pickup deadline.
 - **Organizations page:** public list with opening hours (UTC+5) and each organization's food. Only the organization itself can change its hours.
-- **Offer pictures:** one of 7 prepared local photos (`frontend/images/`), or no photo. No file uploads.
+- **Offer pictures:** an uploaded photo, one of 7 ready photos (`frontend/images/`), or none. The browser crops an upload to a small JPEG; the backend checks its type and size and stores it in the `photos` table.
 - **Food-Offer CRUD (`offers`):**
   - Create, browse/filter (search, category, hide expired, available only), inspect, update, and delete offers.
   - Only the offer owner can edit, delete, or view reservations for an offer.
@@ -52,7 +52,8 @@ food-rescue-board/
 │       ├── 20261214_0001_initial_schema.py
 │       ├── 20261216_0002_roles_and_pictures.py
 │       ├── 20261216_0003_pickup_codes.py
-│       └── 20261217_0004_prices_and_hours.py
+│       ├── 20261217_0004_prices_and_hours.py
+│       └── 20261217_0005_uploaded_photos.py
 ├── alembic.ini
 ├── app/
 │   ├── core/
@@ -108,6 +109,7 @@ erDiagram
     USERS ||--o{ OFFERS : owns
     USERS ||--o{ RESERVATIONS : creates
     OFFERS ||--o{ RESERVATIONS : receives
+    PHOTOS |o--o| OFFERS : shows
 
     USERS {
         int id PK
@@ -127,6 +129,7 @@ erDiagram
         text description
         varchar category
         varchar image_key
+        int photo_id FK
         int original_price
         int price
         timestamptz prepared_at
@@ -136,6 +139,12 @@ erDiagram
         timestamptz pickup_deadline
         timestamptz created_at
         timestamptz updated_at
+    }
+
+    PHOTOS {
+        int id PK
+        bytea data
+        timestamptz created_at
     }
 
     RESERVATIONS {
@@ -244,7 +253,7 @@ Automated backend tests run against the separate PostgreSQL database defined by 
 pytest
 ```
 
-### Covered Test Scenarios (19 tests)
+### Covered Test Scenarios (21 tests)
 1. Successful registration and duplicate email rejection (`409`).
 2. Successful login with JWT verification (`/api/auth/me`) and invalid password rejection (`401`).
 3. Protected endpoints rejected without valid authentication (`401`).
@@ -262,6 +271,7 @@ pytest
 15. Discount and free food; wrong prices and preparation times rejected.
 16. A reservation keeps its price after the offer price changes.
 17. Organization list, food by organization, opening hours (also past midnight) and who may change them.
+18. Photo upload, replacement and removal by the owner only; wrong or too large files rejected.
 
 ---
 
@@ -284,6 +294,7 @@ pytest
 | `GET` | `/api/organizations` | Public | List organizations with hours and active offers |
 | `GET` | `/api/organizations/{organization_id}` | Public | One organization |
 | `PUT` | `/api/organizations/me/hours` | Organization JWT | Change own opening hours |
+| `GET` | `/api/photos/{photo_id}` | Public | Uploaded offer photo |
 | `GET` | `/api/reservations/my` | Bearer JWT | List current user's reservations |
 | `POST` | `/api/reservations/{reservation_id}/cancel` | Reserver JWT | Cancel active reservation and restore portions |
 | `POST` | `/api/reservations/{reservation_id}/collect` | Offer Owner JWT | Confirm pickup collection |

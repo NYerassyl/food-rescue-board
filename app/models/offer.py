@@ -29,6 +29,9 @@ class Offer(Base):
     category: Mapped[str] = mapped_column(String(50), nullable=False, default="Meal")
     pickup_location: Mapped[str] = mapped_column(String(200), nullable=False)
     image_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    photo_id: Mapped[int | None] = mapped_column(
+        ForeignKey("photos.id", ondelete="SET NULL"), nullable=True
+    )
     # Whole tenge for one portion. price = 0 means the food is free.
     original_price: Mapped[int] = mapped_column(Integer, nullable=False)
     price: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -44,6 +47,10 @@ class Offer(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+    @property
+    def photo_url(self) -> str | None:
+        return f"/api/photos/{self.photo_id}" if self.photo_id else None
 
     owner: Mapped["User"] = relationship(back_populates="offers")
     reservations: Mapped[list["Reservation"]] = relationship(

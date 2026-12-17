@@ -1214,6 +1214,53 @@ legend {
   text-align: center;
 }
 
+.upload-option {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem;
+  border-style: dashed;
+  text-align: left;
+}
+
+.upload-option:hover {
+  border-color: var(--cobalt);
+}
+
+.upload-option:has(input:checked) {
+  border-style: solid;
+}
+
+.upload-preview {
+  width: 112px;
+  flex-shrink: 0;
+}
+
+.upload-preview .image-preview {
+  display: block;
+}
+
+.upload-plus {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--cobalt);
+  font-size: 2rem;
+}
+
+.upload-text strong,
+.upload-text small {
+  display: block;
+}
+
+.upload-text small {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
 .image-preview {
   width: 100%;
   aspect-ratio: 4 / 3;

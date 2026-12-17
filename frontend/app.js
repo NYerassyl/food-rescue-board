@@ -13,6 +13,7 @@ const PICTURES = {
 const state = {
   category: "",
   organizationId: null,
+  uploadedPhoto: null,
   token: localStorage.getItem(TOKEN_STORAGE_KEY) || "",
   user: null,
   currentView: "browse",
@@ -127,14 +128,44 @@ function isOrganization() {
   return Boolean(state.user && state.user.role === "organization");
 }
 
-function buildPicture(imageKey, category, className) {
-  if (!PICTURES[imageKey]) {
-    return createEl("span", `${className} no-photo`, category);
+function buildPicture(imageKey, photoUrl, label, className) {
+  if (!photoUrl && !PICTURES[imageKey]) {
+    return createEl("span", `${className} no-photo`, label);
   }
   const image = createEl("img", className);
-  image.src = `/static/images/${imageKey}.jpg`;
+  image.src = photoUrl || `/static/images/${imageKey}.jpg`;
   image.alt = "";
   return image;
+}
+
+const PHOTO_WIDTH = 800;
+const PHOTO_HEIGHT = 600;
+
+// Crops any picture to the 4:3 card shape and returns a small JPEG as a data URL.
+// Drawing it again also drops hidden data such as the place where it was taken.
+async function preparePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = PHOTO_WIDTH;
+    canvas.height = PHOTO_HEIGHT;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT);
+    const scale = Math.max(PHOTO_WIDTH / image.naturalWidth, PHOTO_HEIGHT / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    context.drawImage(image, (PHOTO_WIDTH - width) / 2, (PHOTO_HEIGHT - height) / 2, width, height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } catch (_err) {
+    throw new Error("This file could not be opened as a photo. Choose a JPG or PNG.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function formatTimeLeft(isoString) {
@@ -541,7 +572,7 @@ function buildOfferCard(offer) {
 
   const media = createEl("div", "card-media");
   media.append(
-    buildPicture(offer.image_key, offer.category, "card-photo"),
+    buildPicture(offer.image_key, offer.photo_url, offer.category, "card-photo"),
     getOfferStatusBadge(offer)
   );
   if (offer.price === 0) {
@@ -697,8 +728,10 @@ function openOrganization(organizationId) {
 function buildOrganizationCard(organization) {
   const card = createEl("article", "offer-card organization-card");
   const photos = createEl("div", "organization-photos");
-  organization.image_keys.forEach((key) => photos.appendChild(buildPicture(key, "", "card-photo")));
-  if (organization.image_keys.length === 0) {
+  organization.pictures.forEach((picture) => {
+    photos.appendChild(buildPicture(picture.image_key, picture.photo_url, "", "card-photo"));
+  });
+  if (organization.pictures.length === 0) {
     photos.appendChild(createEl("span", "card-photo no-photo", "Nothing on offer today"));
   }
 
@@ -897,7 +930,7 @@ function buildReservationRow(item, mode) {
   }
 
   if (mode === "customer") {
-    card.appendChild(buildPicture(item.offer_image_key, item.offer_category, "reservation-thumb"));
+    card.appendChild(buildPicture(item.offer_image_key, item.offer_photo_url, item.offer_category, "reservation-thumb"));
   }
 
   const actions = createEl("div", "reservation-actions");
@@ -1013,7 +1046,60 @@ function openOfferReservationsModal(offer) {
   loadOfferReservationsList(offer.id);
 }
 
-function renderImagePicker(selected) {
+function buildUploadOption(photoUrl) {
+  const option = createEl("label", "image-option upload-option");
+  const fileInput = createEl("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/*";
+
+  // Becomes selectable once there is a photo to use.
+  const radio = createEl("input");
+  radio.type = "radio";
+  radio.name = "image_key";
+  radio.value = "own";
+  radio.tabIndex = -1;
+  radio.setAttribute("aria-label", "Use my photo");
+
+  const preview = createEl("span", "upload-preview");
+  const text = createEl("span", "upload-text");
+  const show = (url) => {
+    clearNode(preview);
+    clearNode(text);
+    preview.appendChild(url ? buildPicture(null, url, "", "image-preview") : createEl("span", "upload-plus", "+"));
+    text.append(
+      createEl("strong", "", url ? "Your photo" : "Upload your photo"),
+      createEl("small", "", url ? "Tap to choose another one" : "From your phone or computer")
+    );
+    radio.disabled = !url;
+    radio.checked = Boolean(url);
+  };
+  show(photoUrl);
+
+  fileInput.addEventListener("change", async () => {
+    const [file] = fileInput.files;
+    if (!file) {
+      return;
+    }
+    elements.offerFormError.classList.add("hidden");
+    try {
+      const photo = await preparePhoto(file);
+      state.uploadedPhoto = photo;
+      show(photo);
+    } catch (err) {
+      elements.offerFormError.textContent = err.message;
+      elements.offerFormError.classList.remove("hidden");
+      elements.offerFormError.scrollIntoView({ block: "center" });
+    } finally {
+      fileInput.value = "";
+    }
+  });
+
+  option.append(fileInput, radio, preview, text);
+  return option;
+}
+
+function renderImagePicker(selected, photoUrl) {
+  state.uploadedPhoto = null;
   clearNode(elements.offerImageOptions);
   [...Object.entries(PICTURES), ["", "None"]].forEach(([key, label]) => {
     const option = createEl("label", "image-option");
@@ -1021,12 +1107,24 @@ function renderImagePicker(selected) {
     radio.type = "radio";
     radio.name = "image_key";
     radio.value = key;
-    radio.checked = key === selected;
-
-    const preview = buildPicture(key, "No photo", "image-preview");
-    option.append(radio, preview, createEl("span", "image-label", label));
+    radio.checked = !photoUrl && key === selected;
+    option.append(
+      radio,
+      buildPicture(key, null, "No photo", "image-preview"),
+      createEl("span", "image-label", label)
+    );
     elements.offerImageOptions.appendChild(option);
   });
+  elements.offerImageOptions.prepend(buildUploadOption(photoUrl));
+}
+
+// Tells the server only about a photo choice that changed.
+function readPictureChoice() {
+  const choice = elements.offerForm.querySelector("input[name='image_key']:checked").value;
+  if (choice !== "own") {
+    return { image_key: choice || null };
+  }
+  return state.uploadedPhoto ? { photo: state.uploadedPhoto.split(",")[1] } : {};
 }
 
 function openOfferModal(offer) {
@@ -1047,7 +1145,7 @@ function openOfferModal(offer) {
     elements.offerPortionsInput.value = String(offer.total_portions);
     elements.offerLocationInput.value = offer.pickup_location;
     elements.offerDeadlineInput.value = toDatetimeLocalValue(new Date(offer.pickup_deadline));
-    renderImagePicker(offer.image_key || "");
+    renderImagePicker(offer.image_key || "", offer.photo_url);
     elements.offerOriginalPriceInput.value = String(offer.original_price);
     elements.offerPriceInput.value = String(offer.price);
     elements.offerPreparedInput.value = toDatetimeLocalValue(new Date(offer.prepared_at));
@@ -1060,7 +1158,7 @@ function openOfferModal(offer) {
     elements.offerPortionsInput.value = "5";
     const defaultDeadline = new Date(Date.now() + 4 * 60 * 60 * 1000);
     elements.offerDeadlineInput.value = toDatetimeLocalValue(defaultDeadline);
-    renderImagePicker("");
+    renderImagePicker("", null);
     elements.offerPreparedInput.value = toDatetimeLocalValue(new Date());
   }
 
@@ -1338,7 +1436,7 @@ function bindEvents() {
       pickup_location: elements.offerLocationInput.value.trim(),
       total_portions: Number.parseInt(rawPortions, 10),
       pickup_deadline: deadlineDate.toISOString(),
-      image_key: elements.offerForm.querySelector("input[name='image_key']:checked").value || null,
+      ...readPictureChoice(),
     };
 
     const editingId = elements.offerIdInput.value;

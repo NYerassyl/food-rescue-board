@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.offer import Offer
 from app.models.user import User
-from app.schemas.organization import OpeningHours, OrganizationResponse
+from app.schemas.organization import OpeningHours, OrganizationResponse, Picture
 
 # All of Kazakhstan uses UTC+5.
 LOCAL_TIMEZONE = timezone(timedelta(hours=5))
@@ -31,7 +31,11 @@ def _serialize(user: User, offers: list[Offer]) -> OrganizationResponse:
         closes_at=user.closes_at,
         is_open=is_open(user.opens_at, user.closes_at),
         active_offers=len(offers),
-        image_keys=[offer.image_key for offer in offers if offer.image_key][:3],
+        pictures=[
+            Picture(image_key=offer.image_key, photo_url=offer.photo_url)
+            for offer in offers
+            if offer.image_key or offer.photo_id
+        ][:3],
     )
 
 

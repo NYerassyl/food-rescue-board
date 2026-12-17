@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.core.database import Base
-from app.models import Offer, Reservation, User
+from app.models import Offer, Photo, Reservation, User
 
 config = context.config
 

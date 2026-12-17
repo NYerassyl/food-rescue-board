@@ -21,6 +21,7 @@ def serialize_reservation(reservation: Reservation) -> ReservationResponse:
         offer_title=offer.title,
         offer_category=offer.category,
         offer_image_key=offer.image_key,
+        offer_photo_url=offer.photo_url,
         pickup_location=offer.pickup_location,
         pickup_deadline=deadline,
         offer_owner_id=offer.owner_id,

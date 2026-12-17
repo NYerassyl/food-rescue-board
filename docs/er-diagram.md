@@ -5,6 +5,7 @@ erDiagram
     USERS ||--o{ OFFERS : owns
     USERS ||--o{ RESERVATIONS : creates
     OFFERS ||--o{ RESERVATIONS : receives
+    PHOTOS |o--o| OFFERS : shows
 
     USERS {
         int id PK
@@ -24,6 +25,7 @@ erDiagram
         text description "NOT NULL"
         varchar category "NOT NULL"
         varchar image_key "NULLABLE, prepared picture name"
+        int photo_id FK "NULLABLE, REFERENCES photos(id) ON DELETE SET NULL"
         int original_price "NOT NULL, whole tenge"
         int price "NOT NULL, CHECK (0 <= price <= original_price)"
         timestamptz prepared_at "NOT NULL"
@@ -33,6 +35,12 @@ erDiagram
         timestamptz pickup_deadline "NOT NULL, indexed"
         timestamptz created_at "NOT NULL, default now()"
         timestamptz updated_at "NOT NULL, default now()"
+    }
+
+    PHOTOS {
+        int id PK
+        bytea data "NOT NULL, JPEG"
+        timestamptz created_at "NOT NULL, default now()"
     }
 
     RESERVATIONS {

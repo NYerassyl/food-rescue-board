@@ -6,7 +6,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
-from app.routers import auth_router, offers_router, organizations_router, reservations_router
+from app.routers import (
+    auth_router,
+    offers_router,
+    organizations_router,
+    photos_router,
+    reservations_router,
+)
 
 settings = get_settings()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -42,6 +48,7 @@ def health_check() -> dict[str, str]:
 app.include_router(auth_router)
 app.include_router(offers_router)
 app.include_router(organizations_router)
+app.include_router(photos_router)
 app.include_router(reservations_router)
 
 if FRONTEND_DIR.exists():

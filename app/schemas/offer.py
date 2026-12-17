@@ -65,6 +65,8 @@ class OfferCreate(BaseModel):
     category: str = Field(default="Meal", max_length=50)
     pickup_location: str = Field(min_length=2, max_length=200)
     image_key: str | None = None
+    # Base64 text of an uploaded JPEG, checked in photo_service.
+    photo: str | None = None
     original_price: int = Field(ge=0, le=1_000_000)
     price: int = Field(ge=0, le=1_000_000)
     prepared_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -106,6 +108,8 @@ class OfferUpdate(BaseModel):
     category: str | None = Field(default=None, max_length=50)
     pickup_location: str | None = Field(default=None, min_length=2, max_length=200)
     image_key: str | None = None
+    # Base64 text of an uploaded JPEG, checked in photo_service.
+    photo: str | None = None
     original_price: int | None = Field(default=None, ge=0, le=1_000_000)
     price: int | None = Field(default=None, ge=0, le=1_000_000)
     prepared_at: datetime | None = None
@@ -168,6 +172,7 @@ class OfferResponse(BaseModel):
     category: str
     pickup_location: str
     image_key: str | None
+    photo_url: str | None
     original_price: int
     price: int
     discount_percent: int
