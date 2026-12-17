@@ -16,3 +16,8 @@ __pycache__/
 
 # Original photos, the site uses the cropped copies in frontend/images
 photo/
+
+.vercel/
+.env.*
+!.env.example
+.vercel

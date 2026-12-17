@@ -224,6 +224,18 @@ uvicorn app.main:app --reload
 
 ---
 
+## Deployment
+
+The app runs on Vercel with a Neon PostgreSQL database: https://food-rescue-board.vercel.app
+
+`DATABASE_URL` and `JWT_SECRET_KEY` are stored in the Vercel project settings. To publish a new version:
+
+```bash
+vercel deploy --prod
+```
+
+---
+
 ## Running Automated Tests
 
 Automated backend tests run against the separate PostgreSQL database defined by `TEST_DATABASE_URL` (a guard in `tests/conftest.py` prevents running against `DATABASE_URL`).

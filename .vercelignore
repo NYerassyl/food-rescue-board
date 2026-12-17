@@ -1,0 +1,12 @@
+.env
+.env.*
+.venv
+.git
+.claude
+.ruv-swarm
+.pytest_cache
+__pycache__
+photo
+tests
+docs
+scripts
