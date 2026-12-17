@@ -22,6 +22,8 @@ def test_reservation_and_overbooking_rejected(
             "category": "Snacks",
             "pickup_location": "Campus Lounge",
             "total_portions": 4,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     ).json()
@@ -73,6 +75,9 @@ def test_expired_offer_reservation_rejected(
         description="Already past pickup window.",
         category="Meal",
         pickup_location="Main Canteen",
+        original_price=2000,
+        price=800,
+        prepared_at=datetime.now(timezone.utc) - timedelta(hours=3),
         total_portions=5,
         available_portions=5,
         pickup_deadline=datetime.now(timezone.utc) - timedelta(minutes=30),
@@ -106,6 +111,8 @@ def test_cancellation_restores_portions_and_enforces_ownership(
             "category": "Produce",
             "pickup_location": "Atrium Desk",
             "total_portions": 5,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     ).json()
@@ -163,6 +170,8 @@ def test_collection_confirmation_workflow(
             "category": "Bakery",
             "pickup_location": "Building B Cafe",
             "total_portions": 4,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     ).json()
@@ -224,6 +233,8 @@ def test_reservation_listings_and_static_entry(
             "category": "Meal",
             "pickup_location": "Main Canteen",
             "total_portions": 3,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     ).json()
@@ -262,6 +273,8 @@ def test_pickup_code_and_organization_stats(
             "category": "Meal",
             "pickup_location": "Main Canteen",
             "total_portions": 10,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     ).json()

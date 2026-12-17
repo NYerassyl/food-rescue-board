@@ -28,6 +28,8 @@ def serialize_reservation(reservation: Reservation) -> ReservationResponse:
         user_id=reservation.user_id,
         user_name=reservation.user.full_name if reservation.user else "",
         portions=reservation.portions,
+        unit_price=reservation.unit_price,
+        total_price=reservation.unit_price * reservation.portions,
         status=reservation.status,
         pickup_code=reservation.pickup_code,
         created_at=reservation.created_at,
@@ -74,6 +76,7 @@ def create_reservation(
         offer_id=offer.id,
         user_id=user.id,
         portions=payload.portions,
+        unit_price=offer.price,
         status="reserved",
     )
     db.add(reservation)

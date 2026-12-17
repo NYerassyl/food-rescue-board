@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 UserRole = Literal["customer", "organization"]
@@ -12,6 +12,8 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=8, max_length=128)
     role: UserRole = "customer"
+    opens_at: time | None = None
+    closes_at: time | None = None
 
     @field_validator("email")
     @classmethod
@@ -25,6 +27,17 @@ class RegisterRequest(BaseModel):
         if len(cleaned) < 2:
             raise ValueError("Full name must be at least 2 characters")
         return cleaned
+
+    @model_validator(mode="after")
+    def check_hours(self) -> "RegisterRequest":
+        if self.role != "organization":
+            self.opens_at = None
+            self.closes_at = None
+        elif (self.opens_at is None) != (self.closes_at is None):
+            raise ValueError("Give both opening and closing time")
+        elif self.opens_at is not None and self.opens_at == self.closes_at:
+            raise ValueError("Opening and closing time must be different")
+        return self
 
 
 class LoginRequest(BaseModel):
@@ -42,6 +55,8 @@ class UserResponse(BaseModel):
     email: EmailStr
     full_name: str
     role: UserRole
+    opens_at: time | None
+    closes_at: time | None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

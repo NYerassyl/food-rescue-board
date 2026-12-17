@@ -83,6 +83,8 @@ def test_protected_requests_rejected_without_valid_auth(client: TestClient, futu
             "category": "Meal",
             "pickup_location": "Main Hall",
             "total_portions": 3,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     )

@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Food Rescue Board</title>
-  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/styles.css?v=6">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -14,10 +17,10 @@
       <div class="brand-group">
         <a href="#browse" class="brand" id="brand-link" aria-label="Food Rescue Board Home">
           <svg class="brand-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#1B5E3F"></rect>
-            <path d="M9 19c0 3.866 3.134 7 7 7s7-3.134 7-7H9z" fill="#FDE68A"></path>
-            <path d="M16 7c-3.5 1.2-5 4.2-4.2 8.2 3.4-.3 6.2-2.6 6.7-6.3.2-1.1-.6-2.3-2.5-1.9z" fill="#86EFAC"></path>
-            <path d="M17.5 15.5c2.7-.2 5-1.8 5.5-4.5-2.6-.1-4.8 1.5-5.5 4.5z" fill="#4ADE80"></path>
+            <rect width="32" height="32" rx="8" fill="#1D3FBB"></rect>
+            <path d="M9 19c0 3.866 3.134 7 7 7s7-3.134 7-7H9z" fill="#FFFFFF"></path>
+            <path d="M16 7c-3.5 1.2-5 4.2-4.2 8.2 3.4-.3 6.2-2.6 6.7-6.3.2-1.1-.6-2.3-2.5-1.9z" fill="#FFB26B"></path>
+            <path d="M17.5 15.5c2.7-.2 5-1.8 5.5-4.5-2.6-.1-4.8 1.5-5.5 4.5z" fill="#FF8A2A"></path>
           </svg>
           <div>
             <span class="brand-title">Food Rescue Board</span>
@@ -28,8 +31,9 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <button type="button" class="nav-btn active" data-view="browse" aria-current="page">Browse</button>
-        <button type="button" class="nav-btn" data-view="my-offers">My Offers</button>
-        <button type="button" class="nav-btn" data-view="my-reservations">My Reservations</button>
+        <button type="button" class="nav-btn" data-view="organizations">Organizations</button>
+        <button type="button" class="nav-btn" data-view="my-offers">My offers</button>
+        <button type="button" class="nav-btn" data-view="my-reservations">My reservations</button>
       </nav>
 
       <div class="auth-actions" id="auth-controls"></div>
@@ -39,29 +43,29 @@
   <main id="main-content" class="container main-content">
     <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-    <section class="hero-panel" aria-labelledby="hero-heading">
-      <div class="hero-copy">
-        <h1 id="hero-heading">Good food, still waiting for you</h1>
-        <p id="hero-text">Reserve surplus portions on campus and pick them up before the deadline.</p>
-      </div>
-      <dl class="stats-grid" aria-label="Board summary">
-        <div class="stat-card"><dt class="stat-label">Active offers</dt><dd class="stat-value" id="stat-active">0</dd></div>
-        <div class="stat-card"><dt class="stat-label">Portions left</dt><dd class="stat-value" id="stat-available">0</dd></div>
-        <div class="stat-card"><dt class="stat-label">Portions shared</dt><dd class="stat-value" id="stat-total">0</dd></div>
-      </dl>
-    </section>
-
     <section id="view-browse" class="view-section" aria-labelledby="browse-heading">
+      <div class="hero-panel">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Good food, still waiting for you</h1>
+          <p id="hero-text">Campus kitchens sell today's surplus for less, or give it away. Reserve now, pay at pickup.</p>
+          <p class="hero-now"><strong id="stat-available">0</strong> portions in <strong id="stat-active">0</strong> offers right now</p>
+        </div>
+        <div class="hero-plates" aria-hidden="true">
+          <span class="plate plate-a"><img src="/static/images/plate-kuyrdak.jpg" alt=""></span>
+          <span class="plate plate-b"><img src="/static/images/plate-pizza.jpg" alt=""></span>
+          <span class="plate plate-c"><img src="/static/images/plate-plov.jpg" alt=""></span>
+        </div>
+      </div>
+
       <div class="section-header">
-        <h2 id="browse-heading">Food on the board</h2>
-        <button type="button" class="btn btn-primary" id="browse-create-btn">+ Post Food Offer</button>
+        <h2 id="browse-heading">Available today</h2>
+        <button type="button" class="btn btn-primary" id="browse-create-btn">Post food</button>
       </div>
 
       <form id="filter-form" class="filter-bar" aria-label="Filter food offers">
         <div class="search-row">
           <label for="filter-search-input" class="sr-only">Search offers</label>
           <input type="search" id="filter-search-input" name="search" placeholder="Search food or pickup location">
-          <button type="submit" class="btn btn-primary">Search</button>
         </div>
         <div class="category-chips" role="group" aria-label="Category">
           <button type="button" class="category-chip active" data-category="" aria-pressed="true">All</button>
@@ -84,11 +88,29 @@
       <div id="offers-grid" class="cards-grid"></div>
     </section>
 
+    <section id="view-organizations" class="view-section hidden" aria-labelledby="organizations-heading">
+      <button type="button" class="btn btn-ghost btn-back hidden" id="organizations-back-btn">&larr; All organizations</button>
+      <div class="section-header">
+        <h2 id="organizations-heading" tabindex="-1">Organizations</h2>
+      </div>
+      <p id="organization-hours" class="organization-hours hidden"></p>
+      <div id="organizations-status" class="state-container" aria-live="polite"></div>
+      <div id="organizations-grid" class="cards-grid"></div>
+    </section>
+
     <section id="view-my-offers" class="view-section hidden" aria-labelledby="my-offers-heading">
       <div class="section-header">
-        <h2 id="my-offers-heading">My Published Offers</h2>
-        <button type="button" class="btn btn-primary" id="my-offers-create-btn">+ Post Food Offer</button>
+        <h2 id="my-offers-heading">My offers</h2>
+        <button type="button" class="btn btn-primary" id="my-offers-create-btn">Post food</button>
       </div>
+      <form id="hours-form" class="hours-form hidden">
+        <strong>Opening hours</strong>
+        <label for="hours-open">From</label>
+        <input type="time" id="hours-open" required>
+        <label for="hours-close">to</label>
+        <input type="time" id="hours-close" required>
+        <button type="submit" class="btn btn-secondary btn-sm">Save hours</button>
+      </form>
       <dl id="org-stats" class="org-stats" aria-label="Your totals"></dl>
       <div id="my-offers-status" class="state-container" aria-live="polite"></div>
       <div id="my-offers-grid" class="cards-grid"></div>
@@ -96,7 +118,7 @@
 
     <section id="view-my-reservations" class="view-section hidden" aria-labelledby="my-reservations-heading">
       <div class="section-header">
-        <h2 id="my-reservations-heading">My Reservations</h2>
+        <h2 id="my-reservations-heading">My reservations</h2>
         <button type="button" class="btn btn-secondary" id="refresh-reservations-btn">Refresh</button>
       </div>
       <div id="my-reservations-status" class="state-container" aria-live="polite"></div>
@@ -114,13 +136,13 @@
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="auth-modal-title">Sign In</h2>
+        <h2 id="auth-modal-title">Sign in</h2>
         <button type="button" class="icon-close-btn" data-close-modal="auth-modal" aria-label="Close authentication dialog">&times;</button>
       </div>
 
       <div class="modal-tabs" role="tablist" aria-label="Authentication mode">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-auth-tab="login">Sign In</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-auth-tab="register">Create Account</button>
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-auth-tab="login">Sign in</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-auth-tab="register">Create account</button>
       </div>
 
       <div id="auth-error" class="inline-alert hidden" role="alert"></div>
@@ -134,13 +156,14 @@
           <label for="login-password">Password</label>
           <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="Enter your password">
         </div>
-        <button type="submit" class="btn btn-primary btn-full" id="login-submit-btn">Sign In</button>
+        <button type="submit" class="btn btn-primary btn-full" id="login-submit-btn">Sign in</button>
 
         <div class="demo-accounts-box">
           <p class="demo-accounts-title">Quick demo accounts (password: <code>DemoPass123!</code>)</p>
           <div class="demo-chips">
             <button type="button" class="chip-btn" data-demo-email="cafeteria@example.com">Organization: Cafeteria</button>
             <button type="button" class="chip-btn" data-demo-email="bakery@example.com">Organization: Bakery</button>
+            <button type="button" class="chip-btn" data-demo-email="sushi@example.com">Organization: Sushi</button>
             <button type="button" class="chip-btn" data-demo-email="customer1@example.com">Customer: Amina</button>
             <button type="button" class="chip-btn" data-demo-email="customer2@example.com">Customer: Timur</button>
           </div>
@@ -171,7 +194,17 @@
           <label for="register-password">Password (minimum 8 characters)</label>
           <input type="password" id="register-password" name="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
         </div>
-        <button type="submit" class="btn btn-primary btn-full" id="register-submit-btn">Create Account</button>
+        <div class="form-row hidden" id="register-hours">
+          <div class="form-group">
+            <label for="register-open">Opens at</label>
+            <input type="time" id="register-open" value="09:00">
+          </div>
+          <div class="form-group">
+            <label for="register-close">Closes at</label>
+            <input type="time" id="register-close" value="21:00">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="register-submit-btn">Create account</button>
       </form>
     </div>
   </div>
@@ -179,7 +212,7 @@
   <div id="offer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2 id="offer-modal-title">Post Food Offer</h2>
+        <h2 id="offer-modal-title">Post food</h2>
         <button type="button" class="icon-close-btn" data-close-modal="offer-modal" aria-label="Close offer dialog">&times;</button>
       </div>
 
@@ -188,8 +221,8 @@
       <form id="offer-form" class="modal-form" novalidate>
         <input type="hidden" id="offer-id-input" value="">
         <div class="form-group">
-          <label for="offer-title-input">Offer Title</label>
-          <input type="text" id="offer-title-input" name="title" required minlength="3" maxlength="150" placeholder="e.g., Fresh Vegetable Sandwiches">
+          <label for="offer-title-input">Food name</label>
+          <input type="text" id="offer-title-input" name="title" required minlength="3" maxlength="150" placeholder="e.g., Plov">
         </div>
         <div class="form-group">
           <label for="offer-description-input">Description</label>
@@ -209,22 +242,37 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="offer-portions-input">Total Whole Portions</label>
+            <label for="offer-portions-input">Portions</label>
             <input type="number" id="offer-portions-input" name="total_portions" required min="1" max="500" step="1" placeholder="e.g., 6">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="offer-location-input">Pickup Location</label>
+            <label for="offer-location-input">Pickup location</label>
             <input type="text" id="offer-location-input" name="pickup_location" required minlength="2" maxlength="200" placeholder="e.g., Main Canteen, Counter B">
           </div>
           <div class="form-group">
-            <label for="offer-deadline-input">Pickup Deadline</label>
+            <label for="offer-deadline-input">Pickup deadline</label>
             <input type="datetime-local" id="offer-deadline-input" name="pickup_deadline" required>
           </div>
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="offer-original-price-input">Original price, ₸</label>
+            <input type="number" id="offer-original-price-input" required min="0" max="1000000" step="1" inputmode="numeric" placeholder="e.g., 2000">
+          </div>
+          <div class="form-group">
+            <label for="offer-price-input">Price now, ₸ (0 = free)</label>
+            <input type="number" id="offer-price-input" required min="0" max="1000000" step="1" inputmode="numeric" placeholder="e.g., 800">
+          </div>
+        </div>
+        <p id="offer-discount-preview" class="discount-preview" aria-live="polite"></p>
+        <div class="form-group">
+          <label for="offer-prepared-input">Cooked at</label>
+          <input type="datetime-local" id="offer-prepared-input" required>
+        </div>
         <fieldset class="image-picker">
-          <legend>Picture</legend>
+          <legend>Photo</legend>
           <div class="image-options" id="offer-image-options"></div>
         </fieldset>
         <div class="modal-footer-actions">
@@ -262,6 +310,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=4" defer></script>
+  <script src="/static/app.js?v=6" defer></script>
 </body>
 </html>

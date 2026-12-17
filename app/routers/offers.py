@@ -23,6 +23,7 @@ def list_offers(
     category: str | None = Query(default=None),
     search: str | None = Query(default=None),
     mine_only: bool = Query(default=False),
+    owner_id: int | None = Query(default=None),
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[OfferResponse]:
@@ -33,6 +34,7 @@ def list_offers(
         category=category,
         search=search,
         mine_only=mine_only,
+        owner_id=owner_id,
         current_user=current_user,
     )
 

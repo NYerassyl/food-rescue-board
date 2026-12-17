@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -15,17 +15,12 @@ ALLOWED_CATEGORIES = (
 
 ALLOWED_IMAGES = (
     "plov",
-    "pasta",
-    "soup",
-    "salad",
-    "sandwich",
+    "lagman",
+    "beshbarmak",
+    "kuyrdak",
+    "sushi",
     "pizza",
-    "croissant",
-    "bread",
-    "fruit",
-    "yogurt",
-    "drinks",
-    "box",
+    "sendvich",
 )
 
 
@@ -70,6 +65,9 @@ class OfferCreate(BaseModel):
     category: str = Field(default="Meal", max_length=50)
     pickup_location: str = Field(min_length=2, max_length=200)
     image_key: str | None = None
+    original_price: int = Field(ge=0, le=1_000_000)
+    price: int = Field(ge=0, le=1_000_000)
+    prepared_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     total_portions: int = Field(gt=0, le=500)
     pickup_deadline: datetime
 
@@ -91,7 +89,7 @@ class OfferCreate(BaseModel):
     def check_whole_portions(cls, value: Any) -> int:
         return _validate_whole_int(value)
 
-    @field_validator("pickup_deadline")
+    @field_validator("pickup_deadline", "prepared_at")
     @classmethod
     def check_deadline(cls, value: datetime) -> datetime:
         return _normalize_deadline(value)
@@ -108,6 +106,9 @@ class OfferUpdate(BaseModel):
     category: str | None = Field(default=None, max_length=50)
     pickup_location: str | None = Field(default=None, min_length=2, max_length=200)
     image_key: str | None = None
+    original_price: int | None = Field(default=None, ge=0, le=1_000_000)
+    price: int | None = Field(default=None, ge=0, le=1_000_000)
+    prepared_at: datetime | None = None
     total_portions: int | None = Field(default=None, gt=0, le=500)
     pickup_deadline: datetime | None = None
 
@@ -135,7 +136,7 @@ class OfferUpdate(BaseModel):
             return None
         return _validate_whole_int(value)
 
-    @field_validator("pickup_deadline")
+    @field_validator("pickup_deadline", "prepared_at")
     @classmethod
     def check_optional_deadline(cls, value: datetime | None) -> datetime | None:
         if value is None:
@@ -159,11 +160,18 @@ class OfferResponse(BaseModel):
     id: int
     owner_id: int
     owner_name: str
+    owner_opens_at: time | None
+    owner_closes_at: time | None
+    owner_is_open: bool | None
     title: str
     description: str
     category: str
     pickup_location: str
     image_key: str | None
+    original_price: int
+    price: int
+    discount_percent: int
+    prepared_at: datetime
     total_portions: int
     available_portions: int
     reserved_portions: int

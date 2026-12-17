@@ -28,6 +28,8 @@ class ReservationResponse(BaseModel):
     user_id: int
     user_name: str
     portions: int
+    unit_price: int
+    total_price: int
     status: str
     pickup_code: str
     created_at: datetime

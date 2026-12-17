@@ -2,31 +2,17 @@ const TOKEN_STORAGE_KEY = "food_rescue_token";
 
 const PICTURES = {
   plov: "Plov",
-  pasta: "Pasta",
-  soup: "Soup",
-  salad: "Salad",
-  sandwich: "Sandwich",
+  lagman: "Lagman",
+  beshbarmak: "Beshbarmak",
+  kuyrdak: "Kuyrdak",
+  sushi: "Sushi",
   pizza: "Pizza",
-  croissant: "Croissant",
-  bread: "Bread",
-  fruit: "Fruit",
-  yogurt: "Yogurt",
-  drinks: "Drinks",
-  box: "Food box",
-};
-
-const CATEGORY_PICTURES = {
-  Meal: "pasta",
-  Bakery: "bread",
-  Produce: "fruit",
-  Snacks: "sandwich",
-  Dairy: "yogurt",
-  Beverages: "drinks",
-  Other: "box",
+  sendvich: "Sendvich",
 };
 
 const state = {
   category: "",
+  organizationId: null,
   token: localStorage.getItem(TOKEN_STORAGE_KEY) || "",
   user: null,
   currentView: "browse",
@@ -44,12 +30,12 @@ const elements = {
   brandLink: document.getElementById("brand-link"),
   views: {
     browse: document.getElementById("view-browse"),
+    organizations: document.getElementById("view-organizations"),
     "my-offers": document.getElementById("view-my-offers"),
     "my-reservations": document.getElementById("view-my-reservations"),
   },
   statActive: document.getElementById("stat-active"),
   statAvailable: document.getElementById("stat-available"),
-  statTotal: document.getElementById("stat-total"),
   filterForm: document.getElementById("filter-form"),
   filterSearch: document.getElementById("filter-search-input"),
   categoryChips: document.querySelectorAll(".category-chip"),
@@ -63,6 +49,21 @@ const elements = {
   offersGrid: document.getElementById("offers-grid"),
   myOffersStatus: document.getElementById("my-offers-status"),
   myOffersGrid: document.getElementById("my-offers-grid"),
+  organizationsBack: document.getElementById("organizations-back-btn"),
+  organizationsHeading: document.getElementById("organizations-heading"),
+  organizationHours: document.getElementById("organization-hours"),
+  organizationsStatus: document.getElementById("organizations-status"),
+  organizationsGrid: document.getElementById("organizations-grid"),
+  hoursForm: document.getElementById("hours-form"),
+  hoursOpen: document.getElementById("hours-open"),
+  hoursClose: document.getElementById("hours-close"),
+  registerHours: document.getElementById("register-hours"),
+  registerOpen: document.getElementById("register-open"),
+  registerClose: document.getElementById("register-close"),
+  offerOriginalPriceInput: document.getElementById("offer-original-price-input"),
+  offerPriceInput: document.getElementById("offer-price-input"),
+  offerPreparedInput: document.getElementById("offer-prepared-input"),
+  offerDiscountPreview: document.getElementById("offer-discount-preview"),
   orgStats: document.getElementById("org-stats"),
   myReservationsStatus: document.getElementById("my-reservations-status"),
   myReservationsList: document.getElementById("my-reservations-list"),
@@ -126,9 +127,14 @@ function isOrganization() {
   return Boolean(state.user && state.user.role === "organization");
 }
 
-function pictureUrl(imageKey, category) {
-  const key = PICTURES[imageKey] ? imageKey : CATEGORY_PICTURES[category] || "box";
-  return `/static/images/${key}.svg`;
+function buildPicture(imageKey, category, className) {
+  if (!PICTURES[imageKey]) {
+    return createEl("span", `${className} no-photo`, category);
+  }
+  const image = createEl("img", className);
+  image.src = `/static/images/${imageKey}.jpg`;
+  image.alt = "";
+  return image;
 }
 
 function formatTimeLeft(isoString) {
@@ -270,7 +276,7 @@ function renderErrorState(container, message, onRetry) {
   box.setAttribute("role", "alert");
   box.append(createEl("h3", "", "Could not load data"), createEl("p", "", message));
   if (onRetry) {
-    const btn = createEl("button", "btn btn-secondary", "Try Again");
+    const btn = createEl("button", "btn btn-secondary", "Try again");
     btn.type = "button";
     btn.addEventListener("click", onRetry);
     box.appendChild(btn);
@@ -278,28 +284,55 @@ function renderErrorState(container, message, onRetry) {
   container.appendChild(box);
 }
 
-function formatDeadline(isoString) {
+function formatMoment(isoString) {
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return isoString;
-  }
-  const formatted = new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const dayStart = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  const days = Math.round((dayStart(date) - dayStart(new Date())) / 86400000);
+  const names = { "-1": "Yesterday", 0: "Today", 1: "Tomorrow" };
+  const day =
+    names[days] || new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(date);
+  return `${day}, ${time}`;
+}
 
-  const diffMs = date.getTime() - Date.now();
-  const absMinutes = Math.round(Math.abs(diffMs) / 60000);
-  if (absMinutes < 60) {
-    return diffMs >= 0
-      ? `${formatted} (in ${absMinutes}m)`
-      : `${formatted} (${absMinutes}m ago)`;
+function formatPrepared(isoString) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(isoString).getTime()) / 60000));
+  if (minutes >= 24 * 60) {
+    return formatMoment(isoString);
   }
-  const hours = Math.floor(absMinutes / 60);
-  const minutes = absMinutes % 60;
-  return diffMs >= 0
-    ? `${formatted} (in ${hours}h ${minutes}m)`
-    : `${formatted} (${hours}h ago)`;
+  const ago = minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+  return `${formatMoment(isoString)} (${ago})`;
+}
+
+function formatPrice(amount) {
+  return amount === 0 ? "Free" : `${amount.toLocaleString("ru-RU")} \u20b8`;
+}
+
+function formatHours(opensAt, closesAt) {
+  return opensAt && closesAt ? `${opensAt.slice(0, 5)}\u2013${closesAt.slice(0, 5)}` : "Hours not set";
+}
+
+function buildHours(opensAt, closesAt, isOpen) {
+  const line = createEl("span", "hours", formatHours(opensAt, closesAt));
+  if (isOpen !== null) {
+    line.append(
+      " ",
+      createEl("span", isOpen ? "open-mark is-open" : "open-mark", isOpen ? "Open now" : "Closed now")
+    );
+  }
+  return line;
+}
+
+function buildFacts(facts) {
+  const list = createEl("dl", "offer-meta");
+  facts.forEach(([term, value]) => {
+    const line = createEl("div", "meta-line");
+    const detail = createEl("dd");
+    detail.append(value instanceof Node ? value : String(value));
+    line.append(createEl("dt", "", term), detail);
+    list.appendChild(line);
+  });
+  return list;
 }
 
 function toDatetimeLocalValue(date) {
@@ -312,7 +345,11 @@ function toDatetimeLocalValue(date) {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
+let focusBeforeModal = null;
+
 function openModal(modal) {
+  focusBeforeModal = document.activeElement;
+  document.body.classList.add("modal-open");
   modal.classList.remove("hidden");
   const firstInput = modal.querySelector("input:not([type='hidden']), button, select, textarea");
   if (firstInput) {
@@ -322,13 +359,17 @@ function openModal(modal) {
 
 function closeModal(modal) {
   modal.classList.add("hidden");
+  document.body.classList.remove("modal-open");
+  if (focusBeforeModal && focusBeforeModal.isConnected) {
+    focusBeforeModal.focus();
+  }
 }
 
 function setAuthTab(mode) {
   elements.authError.classList.add("hidden");
   elements.authError.textContent = "";
   const isLogin = mode === "login";
-  elements.authModalTitle.textContent = isLogin ? "Sign In" : "Create Account";
+  elements.authModalTitle.textContent = isLogin ? "Sign in" : "Create account";
   elements.loginForm.classList.toggle("hidden", !isLogin);
   elements.registerForm.classList.toggle("hidden", isLogin);
   elements.authTabButtons.forEach((btn) => {
@@ -349,6 +390,7 @@ function applyRole() {
     const view = btn.dataset.view;
     const allowed =
       view === "browse" ||
+      view === "organizations" ||
       (view === "my-offers" && organization) ||
       (view === "my-reservations" && Boolean(state.user) && !organization);
     btn.classList.toggle("hidden", !allowed);
@@ -359,7 +401,7 @@ function applyRole() {
     : "Good food, still waiting for you";
   elements.heroText.textContent = organization
     ? "Post your extra portions, see who reserved them and confirm each pickup."
-    : "Reserve surplus portions on campus and pick them up before the deadline.";
+    : "Campus kitchens sell today's surplus for less, or give it away. Reserve now, pay at pickup.";
 
   const activeButton = [...elements.navButtons].find((btn) => btn.dataset.view === state.currentView);
   if (activeButton && activeButton.classList.contains("hidden")) {
@@ -373,18 +415,18 @@ function renderAuthControls() {
   if (state.user) {
     const pill = createEl("span", "user-pill", state.user.full_name);
     pill.appendChild(createEl("small", "", isOrganization() ? "Organization" : "Customer"));
-    const logoutBtn = createEl("button", "btn btn-secondary btn-sm", "Log Out");
+    const logoutBtn = createEl("button", "btn btn-secondary btn-sm", "Log out");
     logoutBtn.type = "button";
     logoutBtn.addEventListener("click", () => clearSession(true));
     elements.authControls.append(pill, logoutBtn);
     return;
   }
 
-  const loginBtn = createEl("button", "btn btn-secondary btn-sm", "Sign In");
+  const loginBtn = createEl("button", "btn btn-secondary btn-sm", "Sign in");
   loginBtn.type = "button";
   loginBtn.addEventListener("click", () => openAuthModal("login"));
 
-  const registerBtn = createEl("button", "btn btn-primary btn-sm", "Register");
+  const registerBtn = createEl("button", "btn btn-primary btn-sm", "Create account");
   registerBtn.type = "button";
   registerBtn.addEventListener("click", () => openAuthModal("register"));
 
@@ -392,12 +434,16 @@ function renderAuthControls() {
 }
 
 function updateStats(offers) {
-  const activeOffers = offers.filter((item) => !item.is_expired);
-  const availablePortions = activeOffers.reduce((sum, item) => sum + item.available_portions, 0);
-  const totalPortions = offers.reduce((sum, item) => sum + item.total_portions, 0);
-  elements.statActive.textContent = String(activeOffers.length);
-  elements.statAvailable.textContent = String(availablePortions);
-  elements.statTotal.textContent = String(totalPortions);
+  const open = offers.filter((item) => !item.is_expired && item.available_portions > 0);
+  const portions = open.reduce((sum, item) => sum + item.available_portions, 0);
+  elements.statActive.textContent = String(open.length);
+  elements.statAvailable.textContent = String(portions);
+
+  const used = new Set(offers.map((item) => item.category));
+  elements.categoryChips.forEach((chip) => {
+    const category = chip.dataset.category;
+    chip.classList.toggle("hidden", category !== "" && !used.has(category));
+  });
 }
 
 function getOfferStatusBadge(offer) {
@@ -438,9 +484,19 @@ function buildReserveForm(offer) {
   input.value = "1";
   input.setAttribute("aria-label", `Portions of ${offer.title}`);
 
+  const reserveBtn = createEl("button", "btn btn-primary");
+  reserveBtn.type = "submit";
+  const updateTotal = () => {
+    const total = (Number.parseInt(input.value, 10) || 0) * offer.price;
+    reserveBtn.textContent = total > 0 ? `Reserve \u00b7 ${formatPrice(total)}` : "Reserve";
+  };
+  input.addEventListener("input", updateTotal);
+  updateTotal();
+
   const step = (delta) => {
     const next = (Number.parseInt(input.value, 10) || 0) + delta;
     input.value = String(Math.min(Math.max(next, 1), offer.available_portions));
+    updateTotal();
   };
   const minus = buildButton("step-btn", "\u2212", () => step(-1));
   minus.setAttribute("aria-label", "One portion less");
@@ -448,9 +504,6 @@ function buildReserveForm(offer) {
   plus.setAttribute("aria-label", "One portion more");
   const stepper = createEl("div", "stepper");
   stepper.append(minus, input, plus);
-
-  const reserveBtn = createEl("button", "btn btn-primary", "Reserve");
-  reserveBtn.type = "submit";
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -467,13 +520,13 @@ function buildReserveForm(offer) {
         method: "POST",
         body: { portions },
       });
-      showToast(`Reserved ${portions} portion(s) of ${offer.title}.`);
-      await loadBrowseOffers();
+      showToast(`Reserved ${portions} portion(s) of ${offer.title}. Pay at pickup.`);
+      await refreshActiveView();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
       reserveBtn.disabled = false;
-      reserveBtn.textContent = "Reserve";
+      updateTotal();
     }
   });
 
@@ -487,26 +540,39 @@ function buildOfferCard(offer) {
   const card = createEl("article", offer.is_expired || soldOut ? "offer-card is-unavailable" : "offer-card");
 
   const media = createEl("div", "card-media");
-  const image = createEl("img");
-  image.src = pictureUrl(offer.image_key, offer.category);
-  image.alt = "";
-  image.loading = "lazy";
-  media.append(image, createEl("span", "badge badge-category", offer.category), getOfferStatusBadge(offer));
+  media.append(
+    buildPicture(offer.image_key, offer.category, "card-photo"),
+    getOfferStatusBadge(offer)
+  );
+  if (offer.price === 0) {
+    media.appendChild(createEl("span", "discount-tag is-free", "Free"));
+  } else if (offer.discount_percent > 0) {
+    media.appendChild(createEl("span", "discount-tag", `\u2212${offer.discount_percent}%`));
+  }
 
   const body = createEl("div", "card-body");
-  const host = createEl("p", "offer-host", isOwner ? `${offer.owner_name} (you)` : offer.owner_name);
+  const host = buildButton(
+    "offer-host",
+    isOwner ? `${offer.owner_name} (you)` : offer.owner_name,
+    () => openOrganization(offer.owner_id)
+  );
   const title = createEl("h3", "offer-title", offer.title);
   const desc = createEl("p", "offer-desc", offer.description);
 
-  const meta = createEl("dl", "offer-meta");
-  [
+  const price = createEl("p", "price-row");
+  price.appendChild(createEl("strong", offer.price === 0 ? "price-now is-free" : "price-now", formatPrice(offer.price)));
+  if (offer.original_price > offer.price) {
+    const before = createEl("s", "", formatPrice(offer.original_price));
+    before.setAttribute("aria-label", `Original price ${formatPrice(offer.original_price)}`);
+    price.append(before, createEl("span", "price-note", "per portion"));
+  }
+
+  const meta = buildFacts([
+    ["Cooked", formatPrepared(offer.prepared_at)],
+    ["Pick up", `until ${formatMoment(offer.pickup_deadline).replace("Today, ", "")}`],
     ["Where", offer.pickup_location],
-    ["Until", formatDeadline(offer.pickup_deadline).replace(/ \(.*\)$/, "")],
-  ].forEach(([term, value]) => {
-    const line = createEl("div", "meta-line");
-    line.append(createEl("dt", "", term), createEl("dd", "", value));
-    meta.appendChild(line);
-  });
+    ["Hours", buildHours(offer.owner_opens_at, offer.owner_closes_at, offer.owner_is_open)],
+  ]);
 
   const portionBlock = createEl("div", "portion-block");
   const count = createEl("p", "portion-count");
@@ -544,7 +610,7 @@ function buildOfferCard(offer) {
     footer.appendChild(buildReserveForm(offer));
   }
 
-  body.append(host, title, desc, meta, portionBlock, footer);
+  body.append(title, host, price, desc, meta, portionBlock, footer);
   card.append(media, body);
   return card;
 }
@@ -564,7 +630,11 @@ function resetFilters() {
   loadBrowseOffers();
 }
 
+let browseRequestId = 0;
+
 async function loadBrowseOffers() {
+  browseRequestId += 1;
+  const requestId = browseRequestId;
   renderLoadingState(elements.browseStatus, "Loading food offers...");
   clearNode(elements.offersGrid);
 
@@ -587,8 +657,13 @@ async function loadBrowseOffers() {
 
   try {
     const offers = await apiRequest(url);
+    if (requestId !== browseRequestId) {
+      return;
+    }
     state.offers = offers;
-    updateStats(offers);
+    if (!query) {
+      updateStats(offers);
+    }
     clearNode(elements.browseStatus);
 
     if (offers.length === 0) {
@@ -596,7 +671,7 @@ async function loadBrowseOffers() {
         elements.browseStatus,
         "No food offers match your filters",
         "Try another category or clear the filters.",
-        "Reset Filters",
+        "Clear filters",
         resetFilters
       );
       return;
@@ -606,8 +681,114 @@ async function loadBrowseOffers() {
       elements.offersGrid.appendChild(buildOfferCard(offer));
     });
   } catch (err) {
-    renderErrorState(elements.browseStatus, err.message, loadBrowseOffers);
+    if (requestId === browseRequestId) {
+      renderErrorState(elements.browseStatus, err.message, loadBrowseOffers);
+    }
   }
+}
+
+function openOrganization(organizationId) {
+  state.organizationId = organizationId;
+  switchView("organizations");
+  window.scrollTo(0, 0);
+  elements.organizationsHeading.focus({ preventScroll: true });
+}
+
+function buildOrganizationCard(organization) {
+  const card = createEl("article", "offer-card organization-card");
+  const photos = createEl("div", "organization-photos");
+  organization.image_keys.forEach((key) => photos.appendChild(buildPicture(key, "", "card-photo")));
+  if (organization.image_keys.length === 0) {
+    photos.appendChild(createEl("span", "card-photo no-photo", "Nothing on offer today"));
+  }
+
+  const count = organization.active_offers;
+  const body = createEl("div", "card-body");
+  const open = buildButton("btn btn-primary btn-full", count ? "See food" : "Open page", () =>
+    openOrganization(organization.id)
+  );
+  open.setAttribute("aria-label", `${open.textContent}: ${organization.name}`);
+  const footer = createEl("div", "card-footer");
+  footer.appendChild(open);
+  body.append(
+    createEl("h3", "offer-title", organization.name),
+    buildFacts([
+      ["Hours", buildHours(organization.opens_at, organization.closes_at, organization.is_open)],
+      ["Food", count === 1 ? "1 offer today" : `${count} offers today`],
+    ]),
+    footer
+  );
+  card.append(photos, body);
+  return card;
+}
+
+// Shows every organization, or one organization with its food.
+async function loadOrganizations() {
+  const id = state.organizationId;
+  const grid = elements.organizationsGrid;
+  elements.organizationsBack.classList.toggle("hidden", id === null);
+  elements.organizationHours.classList.add("hidden");
+  elements.organizationsHeading.textContent = id === null ? "Organizations" : "";
+  clearNode(grid);
+  renderLoadingState(elements.organizationsStatus, "Loading...");
+
+  try {
+    const [data, offers] = await Promise.all(
+      id === null
+        ? [apiRequest("/api/organizations")]
+        : [apiRequest(`/api/organizations/${id}`), apiRequest(`/api/offers?active_only=true&owner_id=${id}`)]
+    );
+    if (id !== state.organizationId) {
+      return;
+    }
+    clearNode(elements.organizationsStatus);
+    clearNode(grid);
+
+    if (id === null) {
+      data.forEach((item) => grid.appendChild(buildOrganizationCard(item)));
+      if (data.length === 0) {
+        renderEmptyState(
+          elements.organizationsStatus,
+          "No organizations yet",
+          "Create an organization account to be the first to share food."
+        );
+      }
+      return;
+    }
+
+    elements.organizationsHeading.textContent = data.name;
+    clearNode(elements.organizationHours);
+    elements.organizationHours.appendChild(buildHours(data.opens_at, data.closes_at, data.is_open));
+    elements.organizationHours.classList.remove("hidden");
+    offers.forEach((offer) => grid.appendChild(buildOfferCard(offer)));
+    if (offers.length === 0) {
+      renderEmptyState(
+        elements.organizationsStatus,
+        "Nothing on offer right now",
+        "Check back later or look at other organizations."
+      );
+    }
+  } catch (err) {
+    if (id === state.organizationId) {
+      renderErrorState(elements.organizationsStatus, err.message, loadOrganizations);
+    }
+  }
+}
+
+function updateDiscountPreview() {
+  const original = Number(elements.offerOriginalPriceInput.value);
+  const price = Number(elements.offerPriceInput.value);
+  let text = "";
+  if (elements.offerPriceInput.value === "" || elements.offerOriginalPriceInput.value === "") {
+    text = "";
+  } else if (price > original) {
+    text = "Price now cannot be higher than the original price.";
+  } else if (price === 0) {
+    text = "Customers will see: Free";
+  } else if (price < original) {
+    text = `Customers will see: \u2212${Math.round((100 * (original - price)) / original)}%`;
+  }
+  elements.offerDiscountPreview.textContent = text;
 }
 
 async function loadOwnerStats() {
@@ -626,6 +807,11 @@ async function loadOwnerStats() {
 }
 
 async function loadMyOffers() {
+  elements.hoursForm.classList.toggle("hidden", !isOrganization());
+  if (isOrganization()) {
+    elements.hoursOpen.value = (state.user.opens_at || "").slice(0, 5);
+    elements.hoursClose.value = (state.user.closes_at || "").slice(0, 5);
+  }
   clearNode(elements.orgStats);
   clearNode(elements.myOffersGrid);
   if (!isOrganization()) {
@@ -633,7 +819,7 @@ async function loadMyOffers() {
       elements.myOffersStatus,
       "Sign in to manage your offers",
       "Create an account or sign in to publish surplus food offers and confirm collections.",
-      "Sign In",
+      "Sign in",
       () => openAuthModal("login")
     );
     return;
@@ -651,7 +837,7 @@ async function loadMyOffers() {
         elements.myOffersStatus,
         "You have not published any offers yet",
         "Post your first campus food offer so others can reserve portions before the deadline.",
-        "+ Post Food Offer",
+        "Post food",
         () => openOfferModal(null)
       );
       return;
@@ -683,16 +869,24 @@ function buildReservationRow(item, mode) {
   const headingText = mode === "owner" ? `${item.user_name} — ${item.portions} portion(s)` : item.offer_title;
   titleRow.append(createEl("h3", "", headingText), getReservationStatusBadge(item.status));
 
-  const details = createEl("div", "reservation-meta");
-  if (mode === "owner") {
-    const collectedNote = item.collected_at ? ` | Collected: ${formatDeadline(item.collected_at)}` : "";
-    details.textContent = `Reserved: ${formatDeadline(item.created_at)}${collectedNote}`;
-  } else {
-    const collectedNote = item.collected_at ? ` | Collected: ${formatDeadline(item.collected_at)}` : "";
-    details.textContent =
-      `${item.portions} portion(s) | Pickup: ${item.pickup_location} | ` +
-      `Deadline: ${formatDeadline(item.pickup_deadline)} | Host: ${item.offer_owner_name}${collectedNote}`;
+  const total =
+    item.total_price === 0
+      ? "Free"
+      : `${formatPrice(item.total_price)} (${item.portions} \u00d7 ${formatPrice(item.unit_price)})`;
+  const facts =
+    mode === "owner"
+      ? [["Reserved", formatMoment(item.created_at)]]
+      : [
+          ["Portions", item.portions],
+          ["Where", item.pickup_location],
+          ["Pick up", `until ${formatMoment(item.pickup_deadline)}`],
+          ["From", item.offer_owner_name],
+        ];
+  facts.push([item.status === "reserved" ? "To pay" : "Total", total]);
+  if (item.collected_at) {
+    facts.push(["Collected", formatMoment(item.collected_at)]);
   }
+  const details = buildFacts(facts);
 
   info.append(titleRow, details);
 
@@ -703,15 +897,12 @@ function buildReservationRow(item, mode) {
   }
 
   if (mode === "customer") {
-    const thumb = createEl("img", "reservation-thumb");
-    thumb.src = pictureUrl(item.offer_image_key, item.offer_category);
-    thumb.alt = "";
-    card.appendChild(thumb);
+    card.appendChild(buildPicture(item.offer_image_key, item.offer_category, "reservation-thumb"));
   }
 
   const actions = createEl("div", "reservation-actions");
   if (mode === "customer" && item.status === "reserved") {
-    const cancelBtn = createEl("button", "btn btn-danger-outline btn-sm", "Cancel Reservation");
+    const cancelBtn = createEl("button", "btn btn-danger-outline btn-sm", "Cancel reservation");
     cancelBtn.type = "button";
     cancelBtn.addEventListener("click", async () => {
       cancelBtn.disabled = true;
@@ -723,14 +914,14 @@ function buildReservationRow(item, mode) {
       } catch (err) {
         showToast(err.message, "error");
         cancelBtn.disabled = false;
-        cancelBtn.textContent = "Cancel Reservation";
+        cancelBtn.textContent = "Cancel reservation";
       }
     });
     actions.appendChild(cancelBtn);
   }
 
   if (mode === "owner" && item.status === "reserved") {
-    const collectBtn = createEl("button", "btn btn-primary btn-sm", "Confirm Collection");
+    const collectBtn = createEl("button", "btn btn-primary btn-sm", "Confirm pickup");
     collectBtn.type = "button";
     collectBtn.addEventListener("click", async () => {
       collectBtn.disabled = true;
@@ -743,7 +934,7 @@ function buildReservationRow(item, mode) {
       } catch (err) {
         showToast(err.message, "error");
         collectBtn.disabled = false;
-        collectBtn.textContent = "Confirm Collection";
+        collectBtn.textContent = "Confirm pickup";
       }
     });
     actions.appendChild(collectBtn);
@@ -760,7 +951,7 @@ async function loadMyReservations() {
       elements.myReservationsStatus,
       "Sign in to view your reservations",
       "Track active pickups, cancel bookings to restore portions, and review collected items.",
-      "Sign In",
+      "Sign in",
       () => openAuthModal("login")
     );
     return;
@@ -777,7 +968,7 @@ async function loadMyReservations() {
         elements.myReservationsStatus,
         "No reservations yet",
         "Browse available food offers and reserve whole portions before their pickup deadline.",
-        "Browse Offers",
+        "Browse food",
         () => switchView("browse")
       );
       return;
@@ -824,7 +1015,7 @@ function openOfferReservationsModal(offer) {
 
 function renderImagePicker(selected) {
   clearNode(elements.offerImageOptions);
-  [["", "Auto"], ...Object.entries(PICTURES)].forEach(([key, label]) => {
+  [...Object.entries(PICTURES), ["", "None"]].forEach(([key, label]) => {
     const option = createEl("label", "image-option");
     const radio = createEl("input");
     radio.type = "radio";
@@ -832,14 +1023,7 @@ function renderImagePicker(selected) {
     radio.value = key;
     radio.checked = key === selected;
 
-    let preview;
-    if (key) {
-      preview = createEl("img");
-      preview.src = `/static/images/${key}.svg`;
-      preview.alt = "";
-    } else {
-      preview = createEl("span", "image-auto", "By category");
-    }
+    const preview = buildPicture(key, "No photo", "image-preview");
     option.append(radio, preview, createEl("span", "image-label", label));
     elements.offerImageOptions.appendChild(option);
   });
@@ -854,8 +1038,8 @@ function openOfferModal(offer) {
   elements.offerFormError.textContent = "";
 
   if (offer) {
-    elements.offerModalTitle.textContent = "Edit Food Offer";
-    elements.offerSubmitBtn.textContent = "Save Changes";
+    elements.offerModalTitle.textContent = "Edit offer";
+    elements.offerSubmitBtn.textContent = "Save changes";
     elements.offerIdInput.value = String(offer.id);
     elements.offerTitleInput.value = offer.title;
     elements.offerDescriptionInput.value = offer.description;
@@ -864,9 +1048,12 @@ function openOfferModal(offer) {
     elements.offerLocationInput.value = offer.pickup_location;
     elements.offerDeadlineInput.value = toDatetimeLocalValue(new Date(offer.pickup_deadline));
     renderImagePicker(offer.image_key || "");
+    elements.offerOriginalPriceInput.value = String(offer.original_price);
+    elements.offerPriceInput.value = String(offer.price);
+    elements.offerPreparedInput.value = toDatetimeLocalValue(new Date(offer.prepared_at));
   } else {
-    elements.offerModalTitle.textContent = "Post Food Offer";
-    elements.offerSubmitBtn.textContent = "Publish Offer";
+    elements.offerModalTitle.textContent = "Post food";
+    elements.offerSubmitBtn.textContent = "Post food";
     elements.offerIdInput.value = "";
     elements.offerForm.reset();
     elements.offerCategoryInput.value = "Meal";
@@ -874,8 +1061,10 @@ function openOfferModal(offer) {
     const defaultDeadline = new Date(Date.now() + 4 * 60 * 60 * 1000);
     elements.offerDeadlineInput.value = toDatetimeLocalValue(defaultDeadline);
     renderImagePicker("");
+    elements.offerPreparedInput.value = toDatetimeLocalValue(new Date());
   }
 
+  updateDiscountPreview();
   openModal(elements.offerModal);
 }
 
@@ -912,6 +1101,8 @@ function showView(viewName) {
 async function refreshActiveView() {
   if (state.currentView === "browse") {
     await loadBrowseOffers();
+  } else if (state.currentView === "organizations") {
+    await loadOrganizations();
   } else if (state.currentView === "my-offers") {
     await loadMyOffers();
   } else if (state.currentView === "my-reservations") {
@@ -942,7 +1133,10 @@ function bindEvents() {
   });
 
   elements.navButtons.forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      state.organizationId = null;
+      switchView(btn.dataset.view);
+    });
   });
 
   elements.browseCreateBtn.addEventListener("click", () => openOfferModal(null));
@@ -952,6 +1146,12 @@ function bindEvents() {
   elements.filterForm.addEventListener("submit", (event) => {
     event.preventDefault();
     loadBrowseOffers();
+  });
+
+  let searchTimer;
+  elements.filterSearch.addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(loadBrowseOffers, 300);
   });
 
   elements.filterResetBtn.addEventListener("click", resetFilters);
@@ -1026,7 +1226,7 @@ function bindEvents() {
       elements.authError.classList.remove("hidden");
     } finally {
       elements.loginSubmitBtn.disabled = false;
-      elements.loginSubmitBtn.textContent = "Sign In";
+      elements.loginSubmitBtn.textContent = "Sign in";
     }
   });
 
@@ -1043,11 +1243,14 @@ function bindEvents() {
           email: elements.registerEmail.value.trim(),
           password: elements.registerPassword.value,
           role: elements.registerForm.querySelector("input[name='role']:checked").value,
+          opens_at: elements.registerOpen.value || null,
+          closes_at: elements.registerClose.value || null,
         },
       });
       saveSession(data.access_token, data.user);
       closeModal(elements.authModal);
       elements.registerForm.reset();
+      elements.registerHours.classList.add("hidden");
       showToast(`Welcome, ${data.user.full_name}!`);
       await refreshActiveView();
     } catch (err) {
@@ -1055,7 +1258,36 @@ function bindEvents() {
       elements.authError.classList.remove("hidden");
     } finally {
       elements.registerSubmitBtn.disabled = false;
-      elements.registerSubmitBtn.textContent = "Create Account";
+      elements.registerSubmitBtn.textContent = "Create account";
+    }
+  });
+
+  elements.registerForm.addEventListener("change", () => {
+    const role = elements.registerForm.querySelector("input[name='role']:checked").value;
+    elements.registerHours.classList.toggle("hidden", role !== "organization");
+  });
+
+  elements.organizationsBack.addEventListener("click", () => {
+    state.organizationId = null;
+    loadOrganizations();
+  });
+
+  elements.offerOriginalPriceInput.addEventListener("input", updateDiscountPreview);
+  elements.offerPriceInput.addEventListener("input", updateDiscountPreview);
+
+  elements.hoursForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const saved = await apiRequest("/api/organizations/me/hours", {
+        method: "PUT",
+        body: { opens_at: elements.hoursOpen.value, closes_at: elements.hoursClose.value },
+      });
+      state.user.opens_at = saved.opens_at;
+      state.user.closes_at = saved.closes_at;
+      showToast("Opening hours saved.");
+      await loadMyOffers();
+    } catch (err) {
+      showToast(err.message, "error");
     }
   });
 
@@ -1078,7 +1310,28 @@ function bindEvents() {
       return;
     }
 
+    const rawOriginalPrice = elements.offerOriginalPriceInput.value.trim();
+    const rawPrice = elements.offerPriceInput.value.trim();
+    const preparedDate = new Date(elements.offerPreparedInput.value);
+    let problem = "";
+    if (!/^\d+$/.test(rawOriginalPrice) || !/^\d+$/.test(rawPrice)) {
+      problem = "Enter both prices in whole tenge. Use 0 for free food.";
+    } else if (Number(rawPrice) > Number(rawOriginalPrice)) {
+      problem = "Price now cannot be higher than the original price.";
+    } else if (Number.isNaN(preparedDate.getTime())) {
+      problem = "Enter when the food was cooked.";
+    }
+    if (problem) {
+      elements.offerFormError.textContent = problem;
+      elements.offerFormError.classList.remove("hidden");
+      elements.offerFormError.scrollIntoView({ block: "center" });
+      return;
+    }
+
     const payload = {
+      original_price: Number(rawOriginalPrice),
+      price: Number(rawPrice),
+      prepared_at: preparedDate.toISOString(),
       title: elements.offerTitleInput.value.trim(),
       description: elements.offerDescriptionInput.value.trim(),
       category: elements.offerCategoryInput.value,
@@ -1090,7 +1343,7 @@ function bindEvents() {
 
     const editingId = elements.offerIdInput.value;
     elements.offerSubmitBtn.disabled = true;
-    elements.offerSubmitBtn.textContent = editingId ? "Saving..." : "Publishing...";
+    elements.offerSubmitBtn.textContent = editingId ? "Saving..." : "Posting...";
 
     try {
       if (editingId) {
@@ -1104,19 +1357,17 @@ function bindEvents() {
           method: "POST",
           body: payload,
         });
-        showToast("Food offer published.");
+        showToast("Food posted.");
       }
       closeModal(elements.offerModal);
-      await loadBrowseOffers();
-      if (state.currentView === "my-offers") {
-        await loadMyOffers();
-      }
+      await refreshActiveView();
     } catch (err) {
       elements.offerFormError.textContent = err.message;
       elements.offerFormError.classList.remove("hidden");
+      elements.offerFormError.scrollIntoView({ block: "center" });
     } finally {
       elements.offerSubmitBtn.disabled = false;
-      elements.offerSubmitBtn.textContent = editingId ? "Save Changes" : "Publish Offer";
+      elements.offerSubmitBtn.textContent = editingId ? "Save changes" : "Post food";
     }
   });
 
@@ -1133,10 +1384,7 @@ function bindEvents() {
       closeModal(elements.deleteModal);
       state.pendingDeleteOffer = null;
       showToast(`Deleted "${target.title}".`);
-      await loadBrowseOffers();
-      if (state.currentView === "my-offers") {
-        await loadMyOffers();
-      }
+      await refreshActiveView();
     } catch (err) {
       elements.deleteModalError.textContent = err.message;
       elements.deleteModalError.classList.remove("hidden");

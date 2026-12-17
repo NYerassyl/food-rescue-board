@@ -15,6 +15,8 @@ def test_offer_crud_lifecycle(client: TestClient, auth_factory, future_deadline:
             "category": "Meal",
             "pickup_location": "Canteen Counter 2",
             "total_portions": 6,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     )
@@ -61,6 +63,8 @@ def test_another_user_unauthorized_modification_rejected(
             "category": "Bakery",
             "pickup_location": "Library Cafe",
             "total_portions": 5,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     )
@@ -98,6 +102,8 @@ def test_invalid_offer_input_rejected(client: TestClient, auth_factory, future_d
             "category": "Meal",
             "pickup_location": "Main Hall",
             "total_portions": 0,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     )
@@ -112,6 +118,8 @@ def test_invalid_offer_input_rejected(client: TestClient, auth_factory, future_d
             "category": "Meal",
             "pickup_location": "Main Hall",
             "total_portions": 2.5,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": future_deadline,
         },
     )
@@ -127,6 +135,8 @@ def test_invalid_offer_input_rejected(client: TestClient, auth_factory, future_d
             "category": "Snacks",
             "pickup_location": "Block C",
             "total_portions": 4,
+            "original_price": 2000,
+            "price": 800,
             "pickup_deadline": past_deadline,
         },
     )
@@ -145,6 +155,8 @@ def test_role_rules_enforced_by_backend(
         "category": "Meal",
         "pickup_location": "Main Canteen",
         "total_portions": 3,
+        "original_price": 2000,
+        "price": 800,
         "pickup_deadline": future_deadline,
     }
 
@@ -180,6 +192,8 @@ def test_offer_picture_is_limited_to_prepared_images(
         "category": "Meal",
         "pickup_location": "Main Canteen",
         "total_portions": 2,
+        "original_price": 2000,
+        "price": 800,
         "pickup_deadline": future_deadline,
     }
 

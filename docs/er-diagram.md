@@ -12,6 +12,8 @@ erDiagram
         varchar full_name "NOT NULL"
         varchar password_hash "NOT NULL, Argon2"
         varchar role "NOT NULL, CHECK IN (customer, organization)"
+        time opens_at "NULLABLE, organizations only"
+        time closes_at "NULLABLE, organizations only"
         timestamptz created_at "NOT NULL, default now()"
     }
 
@@ -22,6 +24,9 @@ erDiagram
         text description "NOT NULL"
         varchar category "NOT NULL"
         varchar image_key "NULLABLE, prepared picture name"
+        int original_price "NOT NULL, whole tenge"
+        int price "NOT NULL, CHECK (0 <= price <= original_price)"
+        timestamptz prepared_at "NOT NULL"
         varchar pickup_location "NOT NULL"
         int total_portions "NOT NULL, CHECK (> 0)"
         int available_portions "NOT NULL, CHECK (>= 0 AND <= total_portions)"
@@ -35,6 +40,7 @@ erDiagram
         int offer_id FK "REFERENCES offers(id) ON DELETE CASCADE"
         int user_id FK "REFERENCES users(id) ON DELETE CASCADE"
         int portions "NOT NULL, CHECK (> 0)"
+        int unit_price "NOT NULL, CHECK (>= 0), price when reserved"
         varchar status "NOT NULL, CHECK IN (reserved, cancelled, collected)"
         varchar pickup_code "NOT NULL, 4 characters"
         timestamptz created_at "NOT NULL, default now()"

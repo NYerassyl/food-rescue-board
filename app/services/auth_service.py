@@ -20,6 +20,8 @@ def register_user(db: Session, payload: RegisterRequest) -> TokenResponse:
         full_name=payload.full_name,
         password_hash=hash_password(payload.password),
         role=payload.role,
+        opens_at=payload.opens_at,
+        closes_at=payload.closes_at,
     )
     db.add(user)
     try:

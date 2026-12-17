@@ -24,6 +24,7 @@ class Reservation(Base):
     __tablename__ = "reservations"
     __table_args__ = (
         CheckConstraint("portions > 0", name="ck_reservations_portions_positive"),
+        CheckConstraint("unit_price >= 0", name="ck_reservations_unit_price_valid"),
         CheckConstraint(
             "status IN ('reserved', 'cancelled', 'collected')",
             name="ck_reservations_status_valid",
@@ -38,6 +39,8 @@ class Reservation(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     portions: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Price at the moment of reserving: later price edits do not change it.
+    unit_price: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="reserved", index=True)
     pickup_code: Mapped[str] = mapped_column(
         String(6), nullable=False, default=generate_pickup_code

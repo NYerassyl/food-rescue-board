@@ -16,7 +16,10 @@ Food Rescue Board is a full-stack web application built with **FastAPI**, **Post
   - User registration, login, JWT verification (`HS256`), frontend logout, and **Argon2** password hashing.
   - Strict backend ownership checks: never trusts user IDs supplied by the frontend.
   - Two roles, `customer` and `organization`, chosen at registration and stored in the database. Only organizations create offers; only customers reserve. Organization identity is not verified (demo scope).
-- **Offer pictures:** one of 12 prepared local illustrations (`frontend/images/`), or a default for the category. No file uploads.
+- **Prices:** each offer has an original price and a sale price in whole tenge (0 = free); the discount is calculated by the backend. A reservation keeps the price it was made at. Payment happens at pickup, there is no online payment.
+- **Preparation time:** shown on every offer; it cannot be in the future or after the pickup deadline.
+- **Organizations page:** public list with opening hours (UTC+5) and each organization's food. Only the organization itself can change its hours.
+- **Offer pictures:** one of 7 prepared local photos (`frontend/images/`), or no photo. No file uploads.
 - **Food-Offer CRUD (`offers`):**
   - Create, browse/filter (search, category, hide expired, available only), inspect, update, and delete offers.
   - Only the offer owner can edit, delete, or view reservations for an offer.
@@ -48,7 +51,8 @@ food-rescue-board/
 │   └── versions/
 │       ├── 20261214_0001_initial_schema.py
 │       ├── 20261216_0002_roles_and_pictures.py
-│       └── 20261216_0003_pickup_codes.py
+│       ├── 20261216_0003_pickup_codes.py
+│       └── 20261217_0004_prices_and_hours.py
 ├── alembic.ini
 ├── app/
 │   ├── core/
@@ -63,6 +67,7 @@ food-rescue-board/
 │   ├── routers/
 │   │   ├── auth.py
 │   │   ├── offers.py
+│   │   ├── organizations.py
 │   │   └── reservations.py
 │   ├── schemas/
 │   │   ├── auth.py
@@ -110,6 +115,8 @@ erDiagram
         varchar full_name
         varchar password_hash
         varchar role
+        time opens_at
+        time closes_at
         timestamptz created_at
     }
 
@@ -120,6 +127,9 @@ erDiagram
         text description
         varchar category
         varchar image_key
+        int original_price
+        int price
+        timestamptz prepared_at
         varchar pickup_location
         int total_portions
         int available_portions
@@ -133,6 +143,7 @@ erDiagram
         int offer_id FK
         int user_id FK
         int portions
+        int unit_price
         varchar status
         varchar pickup_code
         timestamptz created_at
@@ -196,6 +207,7 @@ python -m app.seed
 Prepared demo accounts (password for all: `DemoPass123!`):
 - `cafeteria@example.com` — Campus Cafeteria Demo (organization)
 - `bakery@example.com` — Campus Bakery Demo (organization)
+- `sushi@example.com` — Sushi Corner Demo (organization)
 - `customer1@example.com` — Amina Demo (customer with active reservation)
 - `customer2@example.com` — Timur Demo (customer with collected reservation)
 
@@ -220,7 +232,7 @@ Automated backend tests run against the separate PostgreSQL database defined by 
 pytest
 ```
 
-### Covered Test Scenarios (14 tests)
+### Covered Test Scenarios (19 tests)
 1. Successful registration and duplicate email rejection (`409`).
 2. Successful login with JWT verification (`/api/auth/me`) and invalid password rejection (`401`).
 3. Protected endpoints rejected without valid authentication (`401`).
@@ -233,8 +245,11 @@ pytest
 10. Collection confirmation restricted to offer owner (`403` for customer), blocking cancellation after collection (`409`), and preventing reduction of `total_portions` below allocated portions (`400`).
 11. Reservation listing endpoints (`/api/reservations/my`, `/api/offers/{id}/reservations`), health check, and frontend root entry.
 12. Role rules: customers cannot post offers, organizations cannot reserve, unknown roles rejected.
-13. Offer picture limited to the prepared list and can be reset to the category default.
+13. Offer picture limited to the prepared list and can be removed again.
 14. Pickup code shared by customer and organization; organization totals.
+15. Discount and free food; wrong prices and preparation times rejected.
+16. A reservation keeps its price after the offer price changes.
+17. Organization list, food by organization, opening hours (also past midnight) and who may change them.
 
 ---
 
@@ -246,7 +261,7 @@ pytest
 | `POST` | `/api/auth/register` | Public | Register a new user and return JWT |
 | `POST` | `/api/auth/login` | Public | Authenticate user and return JWT |
 | `GET` | `/api/auth/me` | Bearer JWT | Get authenticated user profile |
-| `GET` | `/api/offers` | Optional JWT | List offers (`active_only`, `available_only`, `category`, `search`, `mine_only`) |
+| `GET` | `/api/offers` | Optional JWT | List offers (`active_only`, `available_only`, `category`, `search`, `mine_only`, `owner_id`) |
 | `POST` | `/api/offers` | Organization JWT | Create a new food offer |
 | `GET` | `/api/offers/my-stats` | Organization JWT | Totals for your own offers |
 | `GET` | `/api/offers/{offer_id}` | Public | Get offer details |
@@ -254,6 +269,9 @@ pytest
 | `DELETE` | `/api/offers/{offer_id}` | Owner JWT | Delete an offer |
 | `GET` | `/api/offers/{offer_id}/reservations` | Owner JWT | List reservations for an owned offer |
 | `POST` | `/api/offers/{offer_id}/reservations` | Customer JWT | Reserve whole portions on an active offer |
+| `GET` | `/api/organizations` | Public | List organizations with hours and active offers |
+| `GET` | `/api/organizations/{organization_id}` | Public | One organization |
+| `PUT` | `/api/organizations/me/hours` | Organization JWT | Change own opening hours |
 | `GET` | `/api/reservations/my` | Bearer JWT | List current user's reservations |
 | `POST` | `/api/reservations/{reservation_id}/cancel` | Reserver JWT | Cancel active reservation and restore portions |
 | `POST` | `/api/reservations/{reservation_id}/collect` | Offer Owner JWT | Confirm pickup collection |
